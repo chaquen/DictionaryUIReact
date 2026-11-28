@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,9 @@ import AppProviders from './context/AppProviders';
 import { EventType, Idea, createEvent } from './domain/learningEvent';
 import { createReviewCard } from './domain/scheduling';
 import { nextNewWords } from './domain/learningPath';
+import { candidates, wordOfTheDay } from './domain/dailyChallenge';
+import { dayKey } from './domain/learningEvent';
+import { createLocalStorageDailyChallengeRepository } from './repositories/dailyChallenge/LocalStorageDailyChallengeRepository';
 import { createLocalStorageLearningEventRepository } from './repositories/learningEvents/LocalStorageLearningEventRepository';
 import { createLocalStoragePreferencesRepository } from './repositories/preferences/LocalStoragePreferencesRepository';
 import { createLocalStorageReviewRepository } from './repositories/review/LocalStorageReviewRepository';
@@ -36,8 +39,8 @@ function renderApp({
   translationAvailable = true,
   images = {},
   clock = () => NOW,
+  storage = createMemoryStorage(),
 } = {}) {
-  const storage = createMemoryStorage();
   const repositories = {
     vocabulary: createNgslVocabularyRepository(),
     learningPath: createLocalStorageLearningPathRepository({ storage }),
@@ -48,6 +51,7 @@ function renderApp({
     learningEvents: createLocalStorageLearningEventRepository({ storage }),
     preferences: createLocalStoragePreferencesRepository({ storage }),
     review: createLocalStorageReviewRepository({ storage }),
+    dailyChallenge: createLocalStorageDailyChallengeRepository({ storage }),
   };
   repositories.review.saveAll(cards);
   if (path) repositories.learningPath.save(path);
@@ -251,7 +255,7 @@ describe('App — Lab (FR-009, FR-010)', () => {
     await user.click(await screen.findByRole('switch', { name: /spaced repetition/i }));
     await user.click(screen.getByRole('switch', { name: /game mechanics/i }));
 
-    expect((await preferences.get()).flags).toEqual({ learn: true, review: false, gamification: false, pronunciation: true, images: true, translation: true });
+    expect((await preferences.get()).flags).toEqual({ learn: true, review: false, gamification: false, pronunciation: true, daily: true, images: true, translation: true });
     expect(screen.queryByRole('link', { name: /^review/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /home/i }));
@@ -650,6 +654,123 @@ describe('App — pronunciation (#2)', () => {
     renderApp({ route: '/learn', path });
     await screen.findByRole('button', { name: 'Learn it' });
     expect(screen.queryByRole('button', { name: 'Say it' })).not.toBeInTheDocument();
+  });
+});
+
+describe('App — daily word (#3)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const path = { placement: { startRank: 301, completedAt: NOW.toISOString() }, known: [], learnedByDay: {}, extraByDay: {} };
+  const secretWord = async () => wordOfTheDay(dayKey(NOW), candidates(await createNgslVocabularyRepository().list(), { startRank: 301 }));
+  const guess = async (user, text) => {
+    await user.type(screen.getByRole('textbox', { name: /your guess/i }), text);
+    await user.click(screen.getByRole('button', { name: /^guess/i }));
+  };
+  const loseTheGame = async (user) => {
+    for (const word of ['aaaa', 'bbbb', 'cccc', 'dddd']) {
+      await screen.findByRole('textbox', { name: /your guess/i });
+      await guess(user, word);
+    }
+    await screen.findByText(/not this time/i);
+  };
+
+  it('gives a hint after each miss, solves the word, lets you learn it and share it', async () => {
+    const user = userEvent.setup();
+    const { term } = await secretWord();
+    const dictionary = [
+      buildWord({
+        word: term,
+        meanings: [{ partOfSpeech: 'noun', definitions: [{ text: 'x', example: `I like the ${term} a lot.` }], synonyms: [], antonyms: [] }],
+      }),
+    ];
+    const images = { [term]: [{ url: 'https://img/1.png', source: 'arasaac', author: 'A', license: 'L', title: 't', pageUrl: 'p' }] };
+    const repositories = renderApp({ route: '/daily', path, dictionary, images });
+
+    expect(await screen.findByLabelText(`${term.length} letters`)).toHaveTextContent('_ '.repeat(term.length).trim());
+    expect(screen.getByTestId('daily-definition')).not.toHaveTextContent(new RegExp(`\\b${term}`, 'i'));
+    expect(screen.queryByRole('button', { name: /listen to the word/i })).not.toBeInTheDocument();
+
+    await guess(user, 'zzzz');
+    expect(await screen.findByRole('button', { name: /listen to the word/i })).toBeInTheDocument();
+    await guess(user, 'qqqq');
+    expect(await screen.findByLabelText(new RegExp(`starts with ${term[0]}`))).toHaveTextContent(new RegExp(`^${term[0]} _`));
+    await guess(user, 'wwww');
+    const picture = await screen.findByTestId('picture-hint');
+    expect(await within(picture).findByRole('img', { name: 'Picture hint' })).toBeInTheDocument();
+    expect(within(picture).getByText(/I like the _____ a lot\./)).toBeInTheDocument();
+    expect(screen.getByText(/1 try left/i)).toBeInTheDocument();
+
+    await guess(user, term.toUpperCase());
+
+    expect(await screen.findByText(/you got it in 4 of 4 tries/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: new RegExp(term, 'i') })).toBeInTheDocument();
+    expect(screen.getByTestId('share-text')).toHaveTextContent('Daily word · Nov 19 · 4/4 🟥🟥🟥🟩');
+    expect(screen.getByTestId('share-text')).not.toHaveTextContent(new RegExp(`\\b${term}\\b`));
+    expect(screen.queryByRole('textbox', { name: /your guess/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /learn it/i }));
+    expect(await screen.findByText(/in your words/i)).toBeInTheDocument();
+    expect((await repositories.savedWords.list()).map((w) => w.word)).toEqual([term]);
+    const events = await repositories.learningEvents.list();
+    expect(events.find((e) => e.type === EventType.DAILY_COMPLETED)).toMatchObject({
+      idea: Idea.DAILY,
+      term,
+      correct: true,
+      meta: { attempts: 4, hints: 3, byVoice: 0 },
+    });
+
+    await user.click(screen.getByRole('button', { name: /share result/i }));
+    expect(await screen.findByText('Copied!')).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toMatch(/^Daily word · Nov 19 · 4\/4/);
+    expect((await repositories.learningEvents.list()).some((e) => e.type === EventType.DAILY_SHARED)).toBe(true);
+  });
+
+  it('keeps the same word and result when you come back the same day', async () => {
+    const user = userEvent.setup();
+    const { term } = await secretWord();
+    const storage = createMemoryStorage();
+    renderApp({ route: '/daily', path, storage });
+    await loseTheGame(user);
+    expect(screen.getByRole('heading', { name: new RegExp(term, 'i') })).toBeInTheDocument();
+    cleanup();
+
+    renderApp({ route: '/daily', storage });
+    expect(await screen.findByText(/not this time/i)).toBeInTheDocument();
+    expect(screen.getByTestId('share-text')).toHaveTextContent('X/4 🟥🟥🟥🟥');
+    expect(screen.queryByRole('textbox', { name: /your guess/i })).not.toBeInTheDocument();
+  });
+
+  it('fills the guess with what it heard', async () => {
+    const user = userEvent.setup();
+    const { term } = await secretWord();
+    vi.stubGlobal('SpeechRecognition', createFakeSpeechRecognition({ heard: [`${term}.`] }));
+    const { learningEvents } = renderApp({ route: '/daily', path });
+
+    await user.click(await screen.findByRole('button', { name: /say your guess/i }));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /your guess/i })).toHaveValue(term));
+    await user.click(screen.getByRole('button', { name: /^guess/i }));
+
+    expect(await screen.findByText(/you got it in 1 of 4 tries/i)).toBeInTheDocument();
+    expect((await learningEvents.list()).find((e) => e.type === EventType.DAILY_COMPLETED).meta.byVoice).toBe(1);
+  });
+
+  it('hides the daily word when the idea is off', async () => {
+    const user = userEvent.setup();
+    renderApp({ route: '/lab', path });
+    await user.click(await screen.findByRole('switch', { name: /daily word/i }));
+    expect(screen.queryByRole('link', { name: /daily word/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /^home/i }));
+    expect(screen.queryByRole('button', { name: /^play/i })).not.toBeInTheDocument();
+  });
+
+  it('invites to play from home and links to the result once played', async () => {
+    const user = userEvent.setup();
+    renderApp({ path });
+    await user.click(await screen.findByRole('button', { name: /^play/i }));
+    await loseTheGame(user);
+    await user.click(screen.getByRole('link', { name: /^home/i }));
+    expect(await screen.findByText(/you played today’s word/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /see result/i })).toBeInTheDocument();
   });
 });
 

@@ -1,6 +1,7 @@
 import { assertImplements } from './contracts';
 import { withPronunciation } from './decorators/withPronunciation';
 import { createFreeDictionaryWordRepository } from './freeDictionary/FreeDictionaryWordRepository';
+import { createLocalStorageDailyChallengeRepository } from './dailyChallenge/LocalStorageDailyChallengeRepository';
 import { createLocalStorageLearningPathRepository } from './learningPath/LocalStorageLearningPathRepository';
 import { createChromeTranslatorRepository } from './translation/ChromeTranslatorRepository';
 import { createArasaacImageRepository } from './images/ArasaacImageRepository';
@@ -36,6 +37,7 @@ export function createRepositories() {
     review: assertImplements('ReviewRepository', createLocalStorageReviewRepository()),
     vocabulary: assertImplements('VocabularyListRepository', createNgslVocabularyRepository()),
     learningPath: assertImplements('LearningPathRepository', createLocalStorageLearningPathRepository()),
+    dailyChallenge: assertImplements('DailyChallengeRepository', createLocalStorageDailyChallengeRepository()),
     translation: assertImplements('TranslationRepository', createChromeTranslatorRepository()),
     // ARASAAC pictograms (P14). Photo sources (Wikimedia, Openverse, combined and filtered by the local AI with
     // withImageRelevance + createChromeImageJudgeRepository) remain available in images/, ai/ and decorators/.

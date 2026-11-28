@@ -5,10 +5,12 @@ import Card from 'react-bootstrap/Card';
 import Col from 'react-bootstrap/Col';
 import ProgressBar from 'react-bootstrap/ProgressBar';
 import Row from 'react-bootstrap/Row';
-import { Award, BookmarkStar, Fire, Lock } from 'react-bootstrap-icons';
+import { Award, BookmarkStar, CheckCircleFill, Fire, Lock, PuzzleFill } from 'react-bootstrap-icons';
 import { useNavigate } from 'react-router-dom';
 import { useLearning } from '../../context/LearningContext';
 import { useLearningPath } from '../../context/LearningPathContext';
+import { isFinished, isSolved } from '../../domain/dailyChallenge';
+import { useDailyChallenge } from '../../hooks/useDailyChallenge';
 import { BiLabel, HelpLine } from '../../i18n/Help';
 import CoverageMeter from '../learn/CoverageMeter';
 
@@ -94,6 +96,37 @@ function GameProgress({ progress }) {
   );
 }
 
+/** Today's daily word (#3): invite to play, or the result once finished. */
+function DailyCard() {
+  const navigate = useNavigate();
+  const { challenge } = useDailyChallenge();
+  const finished = challenge && isFinished(challenge);
+  return (
+    <Card className="shadow-sm mb-3">
+      <Card.Body className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+          {finished ? (
+            <>
+              <CheckCircleFill className="me-2 text-success" aria-hidden="true" />
+              {isSolved(challenge) ? 'You guessed today’s word.' : 'You played today’s word.'} Come back tomorrow.
+              <HelpLine id={isSolved(challenge) ? 'home.daily.solved' : 'home.daily.played'} />
+            </>
+          ) : (
+            <>
+              <PuzzleFill className="me-2 text-primary" aria-hidden="true" />
+              Guess today’s secret word in 4 tries.
+              <HelpLine id="home.daily.play" />
+            </>
+          )}
+        </div>
+        <Button variant={finished ? 'outline-primary' : 'primary'} onClick={() => navigate('/daily')}>
+          {finished ? <BiLabel id="home.daily.see">See result</BiLabel> : <BiLabel id="home.daily.start">Play</BiLabel>}
+        </Button>
+      </Card.Body>
+    </Card>
+  );
+}
+
 /** Start screen: what to study today (#1) and the game progress (#18). */
 export default function HomePage({ savedWords }) {
   const learning = useLearning();
@@ -103,6 +136,7 @@ export default function HomePage({ savedWords }) {
   const reviewEnabled = learning.isEnabled('review');
   const gameEnabled = learning.isEnabled('gamification');
   const learnEnabled = learning.isEnabled('learn');
+  const dailyEnabled = learning.isEnabled('daily');
   const path = useLearningPath();
 
   return (
@@ -184,6 +218,8 @@ export default function HomePage({ savedWords }) {
               </Card.Body>
             </Card>
           )}
+
+      {dailyEnabled && <DailyCard />}
 
       {gameEnabled && <GameProgress progress={learning.progress} />}
     </section>

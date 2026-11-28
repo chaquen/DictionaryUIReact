@@ -15,6 +15,7 @@ export default {
   'nav.home': 'Inicio',
   'nav.learn': 'Aprender',
   'nav.review': 'Repasar',
+  'nav.daily': 'Palabra del día',
   'nav.words': 'Mis palabras',
   'nav.search': 'Buscar',
   'nav.lab': 'Laboratorio',
@@ -31,6 +32,12 @@ export default {
   'home.review.due': ({ n }) => plural(n, 'Tienes 1 palabra para repasar hoy.', `Tienes ${n} palabras para repasar hoy.`),
   'home.review.none': 'Estás al día. No hay palabras para repasar ahora.',
   'home.review.start': 'Empezar repaso', // button "Start review"
+  // Home: daily word (#3)
+  'home.daily.play': 'Adivina la palabra secreta de hoy en 4 intentos.',
+  'home.daily.solved': 'Adivinaste la palabra de hoy. Vuelve mañana.',
+  'home.daily.played': 'Ya jugaste la palabra de hoy. Vuelve mañana.',
+  'home.daily.start': 'Jugar', // button "Play"
+  'home.daily.see': 'Ver resultado', // button "See result"
   // Home: game progress
   'home.streakLost': 'Tu racha terminó. ¡Estudia hoy para empezar una nueva!',
   'home.streak': 'Racha (días seguidos estudiando)',
@@ -150,6 +157,25 @@ export default {
   'say.compare': 'Compara tu voz con la grabación:',
   'say.yourVoice': 'Tu voz',
   'say.native': 'Nativo',
+
+  // Daily word (#3)
+  'daily.title': 'Palabra del día',
+  'daily.intro': ({ max }) => `Adivina la palabra secreta de hoy. Tienes ${max} intentos; cada fallo te da una pista.`,
+  'daily.letters': ({ n }) => `${n} letras`,
+  'daily.hint.audio': 'Pista 1: escucha la palabra',
+  'daily.hint.firstLetter': ({ letter }) => `Pista 2: empieza por "${letter}"`,
+  'daily.hint.picture': 'Pista 3: una imagen o un ejemplo',
+  'daily.guess': 'Adivinar', // button "Guess"
+  'daily.attemptsLeft': ({ n }) => plural(n, 'Te queda 1 intento', `Te quedan ${n} intentos`),
+  'daily.listening': 'Escuchando… di tu respuesta',
+  'daily.solved': ({ n, max }) => `¡La adivinaste en ${n} de ${max} intentos!`,
+  'daily.failed': 'Esta vez no. Esta es la palabra de hoy:',
+  'daily.inCollection': 'Ya está en tus palabras',
+  'daily.share': 'Compartir resultado', // button "Share result"
+  'daily.copied': '¡Copiado!',
+  'daily.copyFailed': 'No se pudo copiar el resultado.',
+  'daily.tomorrow': 'Vuelve mañana por una palabra nueva.',
+  'daily.noWord': 'Ya conoces todas las palabras de la lista. ¡Impresionante!',
   // Sound tips (keys come from SOUND_TIPS in domain/phonetics.js)
   'sound.ae': 'Abre la boca como para decir "a", pero di "e". Está entre las dos.',
   'sound.uh': 'Una "a" corta y relajada, con la boca medio abierta.',
@@ -185,6 +211,7 @@ export default {
   'idea.review': 'Repaso espaciado: repasa tus palabras justo antes de olvidarlas',
   'idea.gamification': 'Mecánicas de juego: rachas, puntos de experiencia, niveles y logros',
   'idea.pronunciation': 'Pronunciación: di la palabra en voz alta y descubre si se entendió',
+  'idea.daily': 'Palabra del día: adivina una palabra secreta cada día con pistas y comparte el resultado sin revelarla',
   'idea.images': 'Imágenes: un pictograma que muestra el significado de sustantivos y verbos',
   'idea.translation': 'Ayuda de traducción: traducción opcional de palabras y definiciones en tu equipo',
 

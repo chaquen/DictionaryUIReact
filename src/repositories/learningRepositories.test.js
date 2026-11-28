@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { assertImplements } from './contracts';
 import {
+  DAILY_CHALLENGE_STORAGE_KEY,
+  createLocalStorageDailyChallengeRepository,
+} from './dailyChallenge/LocalStorageDailyChallengeRepository';
+import {
   LEARNING_PATH_STORAGE_KEY,
   createLocalStorageLearningPathRepository,
 } from './learningPath/LocalStorageLearningPathRepository';
@@ -52,6 +56,31 @@ describe('LocalStorageLearningPathRepository', () => {
       storage: createMemoryStorage({ [LEARNING_PATH_STORAGE_KEY]: JSON.stringify({ placement: 'x', known: [1, 'ok'] }) }),
     });
     expect(await repo.get()).toEqual({ placement: null, known: ['ok'], learnedByDay: {}, extraByDay: {} });
+  });
+});
+
+describe('LocalStorageDailyChallengeRepository', () => {
+  it('fulfills the contract', () => {
+    expect(() =>
+      assertImplements('DailyChallengeRepository', createLocalStorageDailyChallengeRepository({ storage: createMemoryStorage() })),
+    ).not.toThrow();
+  });
+
+  it('starts empty and persists the latest challenge', async () => {
+    const storage = createMemoryStorage();
+    const repo = createLocalStorageDailyChallengeRepository({ storage });
+    expect(await repo.get()).toBeNull();
+
+    const state = { day: '2026-11-19', term: 'stand', rank: 300, guesses: [{ text: 'sand', correct: false, by: 'typed' }] };
+    await repo.save(state);
+    expect(await createLocalStorageDailyChallengeRepository({ storage }).get()).toEqual(state);
+  });
+
+  it('ignores corrupted data', async () => {
+    const repo = createLocalStorageDailyChallengeRepository({
+      storage: createMemoryStorage({ [DAILY_CHALLENGE_STORAGE_KEY]: JSON.stringify({ day: 1, guesses: 'x' }) }),
+    });
+    expect(await repo.get()).toBeNull();
   });
 });
 

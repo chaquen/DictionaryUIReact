@@ -12,6 +12,7 @@ export const XP_RULES = Object.freeze({
   [EventType.WORD_MARKED_KNOWN]: { base: 1, correctBonus: 0 },
   [EventType.PLACEMENT_COMPLETED]: { base: 10, correctBonus: 0 },
   [EventType.PRONUNCIATION_ATTEMPT]: { base: 2, correctBonus: 3 },
+  [EventType.DAILY_COMPLETED]: { base: 5, correctBonus: 10 },
 });
 
 /** Events that keep a streak alive (searching alone does not count). */

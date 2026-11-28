@@ -261,6 +261,11 @@ genera cada idea, para decidir cuáles construir en la siguiente iteración.
   adaptadores de fotos y el filtro con IA local quedan en el código como alternativas, fuera de la raíz de composición).
   Cobertura medida en #301–330: 16 de 30 palabras.
   admitía Openverse: gratis y sin clave).
+- P15: (#3) ¿Cómo es el reto diario? → Decisiones del humano (2026-11-19): se responde **escribiendo o diciendo** la
+  palabra (el micrófono llena el campo); **4 intentos**: al inicio, la definición en inglés simple y los huecos de las
+  letras; cada fallo revela una pista: 1) audio, 2) primera letra, 3) pictograma o frase de ejemplo con hueco; el
+  resultado se comparte como **línea con emojis** sin la palabra ("Daily word · Nov 19 · 2/4 🟥🟩"); al terminar se
+  revela la palabra con un botón **"Learn it"** para agregarla a la colección.
 
 ## Supuestos
 - S1: El periodo de evaluación es de 2 semanas de uso — revertible si se necesita más tiempo para ver efectos en el repaso.
@@ -539,10 +544,20 @@ actualiza XP, racha y logros → el Lab lee eventos y tarjetas con `summarizeByI
   veces": en el primer clic de cada palabra nueva). Validado sin hablar (el humano estaba fuera): el botón aparece en su Chrome y la detección de modo es
   correcta; pasar una grabación como pista de audio en vez del micrófono no funcionó, así que **falta probarlo hablando**.
   184 tests en verde.
-- [ ] [T-015] [P] [US-005] Dominio del reto diario + lista propia de palabras + `DailyChallengeRepository` — `src/domain/dailyChallenge.js`, `src/data/`, `src/repositories/dailyChallenge/`
+- [x] [T-015] [P] [US-005] Dominio del reto diario + lista propia de palabras + `DailyChallengeRepository` — `src/domain/dailyChallenge.js`, `src/data/`, `src/repositories/dailyChallenge/`
   Done cuando: la palabra del día es determinista y las pistas avanzan con cada intento fallido.
-- [ ] [T-016] [US-005] Pantalla `/daily` con resultado para compartir sin revelar la palabra — `src/components/daily/`
+  Evidencia: `dailyChallenge.test.js` (candidatas en el rango del usuario y fuera de su colección y de las conocidas, sin
+  las 100 más frecuentes; palabra determinista por día; pistas audio → primera letra → imagen/ejemplo; fin a los 4
+  intentos; la palabra se oculta en la definición y el ejemplo) y tests del repositorio. Sin lista propia en `src/data/`:
+  sale de la NGSL ya incluida (S4). La palabra se guarda al empezar el día, así no cambia si cambian tus palabras.
+- [x] [T-016] [US-005] Pantalla `/daily` con resultado para compartir sin revelar la palabra — `src/components/daily/`
   Done cuando: el test resuelve el reto, bloquea un segundo intento ese día y genera el texto para compartir.
+  Evidencia: tests de App "daily word (#3)": pistas tras cada fallo, resuelto en 4/4, "Learn it" la guarda, compartir
+  copia "Daily word · Nov 19 · 4/4 🟥🟥🟥🟩" sin la palabra, al volver el mismo día se ve el resultado sin campo para
+  adivinar, el micrófono llena el campo (`byVoice`), tarjeta en el inicio y la idea se apaga en el Lab. Evento
+  `daily_completed` (5 XP + 10 si acierta, cuenta para la racha) y `daily_shared`. Verificado en el navegador integrado:
+  las tres pistas, el pictograma con su crédito, el resultado y la tarjeta del inicio; consola sin errores. 220 tests en
+  verde. **Falta probar el micrófono hablando** en Chrome.
 - [x] [T-033] [US-013] Catálogo de ayuda `help.es.js` + `<Bi>`/`<BiLabel>`/`<HelpLine>` + preferencia `helpLanguage` y selector en el Lab — `src/i18n/`
   Done cuando: los tests muestran inglés + español, solo inglés con "sin ayuda", y fallan si una clave usada no existe en el catálogo.
   Evidencia: `src/i18n/help.test.jsx` (claves estáticas de todo el código y claves de GRADES, ACHIEVEMENTS, IDEAS y
@@ -685,4 +700,6 @@ MVP mínimo: T-001 a T-012 (incremento 1): repaso espaciado, gamificación y med
 | Las imágenes se muestran a medida que responde cada fuente (límite 8 s por fuente) | Esperar a todas con un límite de 4 s | Openverse a veces tarda más de 4 s o responde 5xx; así no retrasa las imágenes de Wikimedia |
 | Wikidata con una sola consulta SPARQL, en paralelo con Wikipedia y combinadas | Wikidata solo como respaldo; API `wbsearchentities` + `wbgetentities` (3 consultas) | Menos consultas por palabra y menos riesgo de límite de uso (429) |
 | "Images" (#12) es una idea más que se puede apagar en el Lab | Imagen siempre fija | Cumple FR-010 (cada idea se activa o desactiva por separado) |
+| Reto diario: el micrófono llena el campo y el usuario confirma con "Guess" | Que lo dicho cuente como intento al instante | Un error del reconocedor no debe gastar uno de los 4 intentos |
+| Reto diario: la palabra secreta se oculta en la definición y en el ejemplo ("_____", también sus formas: "stands"); la imagen de pista no lleva texto alternativo ni leyenda con la palabra | Mostrar los textos tal cual | Algunas definiciones y ejemplos contienen la palabra |
 | FSRS-6 + Leitner (opción A) | FSRS-6/7 + SM-2 + Leitner con Node 24 (opción B) | Mantiene Node 22 y, con un solo usuario, más algoritmos darían muy pocos datos por cada uno |
