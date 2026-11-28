@@ -19,6 +19,7 @@ export const Idea = Object.freeze({
   TRANSLATION: 'translation',
   IMAGES: 'images',
   PRONUNCIATION: 'pronunciation',
+  DAILY: 'daily',
 });
 
 export const EventType = Object.freeze({
@@ -30,6 +31,8 @@ export const EventType = Object.freeze({
   IMAGE_SHOWN: 'image_shown',
   IMAGE_REJECTED: 'image_rejected',
   PRONUNCIATION_ATTEMPT: 'pronunciation_attempt',
+  DAILY_COMPLETED: 'daily_completed',
+  DAILY_SHARED: 'daily_shared',
 });
 
 let sequence = 0;

@@ -28,6 +28,12 @@ export const IDEAS = Object.freeze([
     description: 'Say the word aloud and find out if it was understood.',
   },
   {
+    id: 'daily',
+    number: 3,
+    title: 'Daily word',
+    description: 'Guess a secret word every day with hints; share the result without the word.',
+  },
+  {
     id: 'images',
     number: 12,
     title: 'Images',

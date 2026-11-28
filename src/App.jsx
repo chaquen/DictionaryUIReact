@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { useLearning } from './context/LearningContext';
 import { useSavedWords } from './hooks/useSavedWords';
 import IdeaDisabled from './components/common/IdeaDisabled';
+import DailyPage from './components/daily/DailyPage';
 import HomePage from './components/home/HomePage';
 import LabPage from './components/lab/LabPage';
 import LearnPage from './components/learn/LearnPage';
@@ -17,6 +18,7 @@ export default function App() {
   const navigate = useNavigate();
   const reviewEnabled = learning.isEnabled('review');
   const learnEnabled = learning.isEnabled('learn');
+  const dailyEnabled = learning.isEnabled('daily');
   const dueCount = reviewEnabled ? learning.dueCardsNow(savedWords.words.map((w) => w.word)).length : 0;
 
   return (
@@ -26,6 +28,7 @@ export default function App() {
         wordCount={savedWords.words.length}
         reviewEnabled={reviewEnabled}
         learnEnabled={learnEnabled}
+        dailyEnabled={dailyEnabled}
       />
 
       <Container as="main" className="pb-5">
@@ -42,6 +45,10 @@ export default function App() {
             element={
               reviewEnabled ? <ReviewPage savedWords={savedWords} /> : <IdeaDisabled title="Spaced repetition" />
             }
+          />
+          <Route
+            path="/daily"
+            element={dailyEnabled ? <DailyPage savedWords={savedWords} /> : <IdeaDisabled title="Daily word" />}
           />
           <Route
             path="/words"

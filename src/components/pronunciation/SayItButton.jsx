@@ -12,20 +12,8 @@ import { useVoiceRecorder } from '../../hooks/useVoiceRecorder';
 import { useLearning } from '../../context/LearningContext';
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition';
 import { BiLabel, HelpLine } from '../../i18n/Help';
+import { speechError } from './speechErrors';
 
-const ERRORS = {
-  'not-allowed': { text: 'Allow the microphone to practise.', help: 'say.error.mic' },
-  'service-not-allowed': { text: 'Allow the microphone to practise.', help: 'say.error.mic' },
-  'audio-capture': { text: 'No microphone was found.', help: 'say.error.noMic' },
-  'no-speech': { text: "I didn't hear anything. Try again.", help: 'say.error.silence' },
-  timeout: { text: "I didn't hear anything. Try again.", help: 'say.error.silence' },
-  network: { text: 'Speech recognition needs a connection in this browser.', help: 'say.error.network' },
-  'install-failed': {
-    text: "On-device recognition isn't available here. Press the button again to use Google's service.",
-    help: 'say.error.install',
-  },
-};
-const GENERIC_ERROR = { text: 'Something went wrong. Try again.', help: 'say.error.generic' };
 
 /**
  * Pronunciation practice (#2, FR-002, US-004): say the word aloud and see
@@ -63,7 +51,7 @@ export default function SayItButton({ term, phonetic = null, audioUrl = null, so
     const result = await listening;
     await stopRecording();
     if (result.status !== 'ok') {
-      setState({ status: 'error', ...(ERRORS[result.code] ?? GENERIC_ERROR) });
+      setState({ status: 'error', ...speechError(result.code) });
       onAttempt?.({ error: result.code });
       return;
     }

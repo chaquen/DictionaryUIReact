@@ -120,6 +120,13 @@
  * @property {(image: WordImage, context: { term: string, definition: string, signal?: AbortSignal }) => Promise<'match'|'no_match'|'unknown'>} judge
  */
 
+/**
+ * The daily challenge (#3): the latest day's secret word and guesses.
+ * @typedef {Object} DailyChallengeRepository
+ * @property {() => Promise<import('../domain/dailyChallenge').DailyChallengeState | null>} get
+ * @property {(state: import('../domain/dailyChallenge').DailyChallengeState) => Promise<import('../domain/dailyChallenge').DailyChallengeState | null>} save
+ */
+
 const CONTRACTS = {
   WordLookupRepository: ['findByTerm'],
   SavedWordsRepository: ['list', 'save', 'remove'],
@@ -129,6 +136,7 @@ const CONTRACTS = {
   ReviewRepository: ['list', 'saveAll', 'remove'],
   VocabularyListRepository: ['list'],
   LearningPathRepository: ['get', 'save'],
+  DailyChallengeRepository: ['get', 'save'],
   TranslationRepository: ['availability', 'translate'],
   ImageRepository: ['findImages'],
   ImageJudgeRepository: ['availability', 'prepare', 'judge'],
