@@ -5,7 +5,7 @@ describe('createRepositories (composition root)', () => {
   it('composes every repository the app uses', () => {
     const repositories = createRepositories();
     expect(Object.keys(repositories).sort()).toEqual(
-      ['dailyChallenge', 'images', 'learningEvents', 'learningPath', 'preferences', 'review', 'savedWords', 'translation', 'vocabulary', 'wordLookup'].sort(),
+      ['aiTutor', 'companion', 'dailyChallenge', 'images', 'learningEvents', 'learningPath', 'preferences', 'review', 'savedWords', 'translation', 'vocabulary', 'wordLookup'].sort(),
     );
     expect(typeof repositories.images.findImages).toBe('function');
   });

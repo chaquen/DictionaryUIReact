@@ -127,6 +127,28 @@
  * @property {(state: import('../domain/dailyChallenge').DailyChallengeState) => Promise<import('../domain/dailyChallenge').DailyChallengeState | null>} save
  */
 
+/**
+ * Tutor on the device (#7, #9, P2). Results never throw:
+ * `{ status: 'ok', … }` or `{ status: 'error', code: 'unavailable'|'failed'|'invalid'|'timeout' }`.
+ * @typedef {Object} AiTutorRepository
+ * @property {() => Promise<'available'|'downloadable'|'downloading'|'unavailable'>} availability
+ * @property {(options?: { onProgress?: (fraction: number) => void }) => Promise<{ status: 'ok' } | { status: 'error', code: string }>} prepare
+ *   Downloads the model; call it from a click.
+ * @property {(word: { term: string, definition: string }) => Promise<{ status: 'ok', sentence: string } | { status: 'error', code: string }>} fillInSentence
+ *   A sentence that uses the word (for a fill-in-the-blank exercise).
+ * @property {(input: { term: string, definition: string, sentence: string }) => Promise<{ status: 'ok', verdict: 'correct'|'almost'|'incorrect', corrected: string, explanation: string } | { status: 'error', code: string }>} checkSentence
+ * @property {(input: { terms: string[] }) => Promise<{ status: 'ok', title: string, story: string, terms: string[] } | { status: 'error', code: string }>} writeStory
+ *   `terms`: the words the story really uses (at least 2).
+ * @property {(input: { term: string, definition: string, explanation: string }) => Promise<{ status: 'ok', score: 'weak'|'good'|'great', reply: string, tip: string } | { status: 'error', code: string }>} checkExplanation
+ */
+
+/**
+ * What the companion remembers about each word (#9).
+ * @typedef {Object} CompanionRepository
+ * @property {() => Promise<Record<string, { askedAt: string, score: string, dueAt: string }>>} get
+ * @property {(term: string, entry: { askedAt: string, score: string, dueAt: string }) => Promise<Record<string, { askedAt: string, score: string, dueAt: string }>>} remember
+ */
+
 const CONTRACTS = {
   WordLookupRepository: ['findByTerm'],
   SavedWordsRepository: ['list', 'save', 'remove'],
@@ -137,6 +159,8 @@ const CONTRACTS = {
   VocabularyListRepository: ['list'],
   LearningPathRepository: ['get', 'save'],
   DailyChallengeRepository: ['get', 'save'],
+  AiTutorRepository: ['availability', 'prepare', 'fillInSentence', 'checkSentence', 'writeStory', 'checkExplanation'],
+  CompanionRepository: ['get', 'remember'],
   TranslationRepository: ['availability', 'translate'],
   ImageRepository: ['findImages'],
   ImageJudgeRepository: ['availability', 'prepare', 'judge'],

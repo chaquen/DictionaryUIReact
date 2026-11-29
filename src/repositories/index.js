@@ -1,6 +1,8 @@
 import { assertImplements } from './contracts';
 import { withPronunciation } from './decorators/withPronunciation';
 import { createFreeDictionaryWordRepository } from './freeDictionary/FreeDictionaryWordRepository';
+import { createChromeAiTutorRepository, createUnavailableAiTutorRepository } from './aiTutor/ChromeAiTutorRepository';
+import { createLocalStorageCompanionRepository } from './companion/LocalStorageCompanionRepository';
 import { createLocalStorageDailyChallengeRepository } from './dailyChallenge/LocalStorageDailyChallengeRepository';
 import { createLocalStorageLearningPathRepository } from './learningPath/LocalStorageLearningPathRepository';
 import { createChromeTranslatorRepository } from './translation/ChromeTranslatorRepository';
@@ -38,6 +40,12 @@ export function createRepositories() {
     vocabulary: assertImplements('VocabularyListRepository', createNgslVocabularyRepository()),
     learningPath: assertImplements('LearningPathRepository', createLocalStorageLearningPathRepository()),
     dailyChallenge: assertImplements('DailyChallengeRepository', createLocalStorageDailyChallengeRepository()),
+    // On-device AI (Chrome's Prompt API) when the browser has it; otherwise the ideas that need it are hidden (P2).
+    aiTutor: assertImplements(
+      'AiTutorRepository',
+      globalThis.LanguageModel ? createChromeAiTutorRepository() : createUnavailableAiTutorRepository(),
+    ),
+    companion: assertImplements('CompanionRepository', createLocalStorageCompanionRepository()),
     translation: assertImplements('TranslationRepository', createChromeTranslatorRepository()),
     // ARASAAC pictograms (P14). Photo sources (Wikimedia, Openverse, combined and filtered by the local AI with
     // withImageRelevance + createChromeImageJudgeRepository) remain available in images/, ai/ and decorators/.

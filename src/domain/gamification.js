@@ -13,6 +13,8 @@ export const XP_RULES = Object.freeze({
   [EventType.PLACEMENT_COMPLETED]: { base: 10, correctBonus: 0 },
   [EventType.PRONUNCIATION_ATTEMPT]: { base: 2, correctBonus: 3 },
   [EventType.DAILY_COMPLETED]: { base: 5, correctBonus: 10 },
+  [EventType.EXERCISE_DONE]: { base: 3, correctBonus: 5 },
+  [EventType.EXPLANATION_RATED]: { base: 5, correctBonus: 5 },
 });
 
 /** Events that keep a streak alive (searching alone does not count). */

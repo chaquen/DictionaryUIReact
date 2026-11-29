@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS } from '../domain/gamification';
 import { IDEAS } from '../domain/ideas';
 import { SOUND_TIPS } from '../domain/phonetics';
+import { COMPANION_SCORES } from '../domain/practice';
+import { SENTENCE_VERDICTS } from '../repositories/aiTutor/ChromeAiTutorRepository';
 import { GRADES, STRATEGIES } from '../domain/scheduling';
 import { Bi, BiLabel, HelpLanguageProvider } from './Help';
 import es from './help.es.js';
@@ -46,6 +48,12 @@ describe('Spanish help catalog (FR-017)', () => {
       'say.diff.missing',
       'say.diff.extra',
       ...Object.values(SOUND_TIPS).map((t) => `sound.${t.id}`),
+      'home.daily.solved',
+      'home.daily.played',
+      ...['fillIn', 'sentence', 'story', 'companion'].map((t) => `practice.tab.${t}`),
+      ...['timeout', 'unavailable', 'generic'].map((c) => `practice.error.${c}`),
+      ...SENTENCE_VERDICTS.map((v) => `practice.verdict.${v}`),
+      ...COMPANION_SCORES.map((s) => `companion.score.${s}`),
     ];
     expect(dynamic.filter((k) => !(k in es))).toEqual([]);
   });

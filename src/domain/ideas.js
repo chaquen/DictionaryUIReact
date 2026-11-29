@@ -34,6 +34,18 @@ export const IDEAS = Object.freeze([
     description: 'Guess a secret word every day with hints; share the result without the word.',
   },
   {
+    id: 'exercises',
+    number: 7,
+    title: 'AI exercises',
+    description: 'Fill in sentences, write your own and read a mini story with your words (on-device AI).',
+  },
+  {
+    id: 'companion',
+    number: 9,
+    title: 'Companion',
+    description: 'Zib, a curious alien, asks you to explain your words (on-device AI).',
+  },
+  {
     id: 'images',
     number: 12,
     title: 'Images',
