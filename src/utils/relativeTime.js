@@ -21,3 +21,10 @@ export function whenText(date, now, locale) {
   if (sameDay(date, tomorrow)) return `${rtf.format(1, 'day')}, ${time}`;
   return date.toLocaleString(locale, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
+
+/** Days until a date, in words: "today", "tomorrow", "in 7 days" ("mañana", "dentro de 7 días" for 'es'). */
+export function inDaysText(date, now, locale) {
+  const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(date) - startOf(now)) / 86_400_000);
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day');
+}

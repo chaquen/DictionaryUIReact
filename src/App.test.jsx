@@ -18,6 +18,9 @@ import { createNgslVocabularyRepository } from './repositories/vocabulary/NgslVo
 import { createMemoryStorage } from './repositories/shared/jsonStore';
 import { buildWord, createFakeSavedWords, createFakeWordLookup } from './test/fakes';
 import { createFakeSpeechRecognition } from './test/fakeSpeech';
+import { answerByKind, createFakeLanguageModel } from './test/fakeLanguageModel';
+import { createChromeAiTutorRepository } from './repositories/aiTutor/ChromeAiTutorRepository';
+import { createLocalStorageCompanionRepository } from './repositories/companion/LocalStorageCompanionRepository';
 
 const NOW = new Date('2026-11-19T10:00:00');
 
@@ -40,6 +43,7 @@ function renderApp({
   images = {},
   clock = () => NOW,
   storage = createMemoryStorage(),
+  ai,
 } = {}) {
   const repositories = {
     vocabulary: createNgslVocabularyRepository(),
@@ -52,6 +56,8 @@ function renderApp({
     preferences: createLocalStoragePreferencesRepository({ storage }),
     review: createLocalStorageReviewRepository({ storage }),
     dailyChallenge: createLocalStorageDailyChallengeRepository({ storage }),
+    aiTutor: createChromeAiTutorRepository({ api: ai }),
+    companion: createLocalStorageCompanionRepository({ storage }),
   };
   repositories.review.saveAll(cards);
   if (path) repositories.learningPath.save(path);
@@ -255,7 +261,7 @@ describe('App — Lab (FR-009, FR-010)', () => {
     await user.click(await screen.findByRole('switch', { name: /spaced repetition/i }));
     await user.click(screen.getByRole('switch', { name: /game mechanics/i }));
 
-    expect((await preferences.get()).flags).toEqual({ learn: true, review: false, gamification: false, pronunciation: true, daily: true, images: true, translation: true });
+    expect((await preferences.get()).flags).toEqual({ learn: true, review: false, gamification: false, pronunciation: true, daily: true, exercises: true, companion: true, images: true, translation: true });
     expect(screen.queryByRole('link', { name: /^review/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /home/i }));
@@ -771,6 +777,143 @@ describe('App — daily word (#3)', () => {
     await user.click(screen.getByRole('link', { name: /^home/i }));
     expect(await screen.findByText(/you played today’s word/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /see result/i })).toBeInTheDocument();
+  });
+});
+
+describe('App — practice with the on-device AI (#7, #9)', () => {
+  const saved = ['apple', 'river', 'stone'].map((word) =>
+    buildWord({
+      word,
+      meanings: [{ partOfSpeech: 'noun', definitions: [{ text: `meaning of ${word}`, example: null }], synonyms: [], antonyms: [] }],
+    }),
+  );
+  // "river" is the word the user fails most, so it comes first (P16).
+  const cards = [{ ...createReviewCard('river', 'fsrs6', NOW), lapses: 2, reviews: 3, due: new Date('2026-12-30') }];
+  const answers = {
+    fillIn: { sentence: 'The river is very long.' },
+    sentence: { verdict: 'almost', corrected: 'I swim in the river.', explanation: 'Use "the" before "river".' },
+    story: { title: 'A walk', story: 'Ana walks by the river and eats an apple. The river is cold.' },
+    explanation: { score: 'good', reply: 'Ooh, water that moves! Zib likes it.', tip: 'Say where rivers go.' },
+  };
+  const renderPractice = (options = {}) =>
+    renderApp({ route: '/practice', saved, cards, ai: createFakeLanguageModel({ answer: answerByKind(answers) }), ...options });
+
+  it('explains that the AI is missing and keeps the rest of the app working', async () => {
+    renderApp({ route: '/practice', saved });
+    expect(await screen.findByText(/not available in this browser/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^search/i })).toBeInTheDocument();
+  });
+
+  it('needs at least 3 words', async () => {
+    renderPractice({ saved: saved.slice(0, 2) });
+    expect(await screen.findByText(/save at least 3 words/i)).toBeInTheDocument();
+  });
+
+  it('downloads the model from a click and then shows the exercises', async () => {
+    const user = userEvent.setup();
+    const ai = createFakeLanguageModel({ availability: 'downloadable', answer: answerByKind(answers) });
+    renderPractice({ ai });
+    await user.click(await screen.findByRole('button', { name: /download the ai model/i }));
+    expect(await screen.findByTestId('fill-in')).toBeInTheDocument();
+    expect(ai.create).toHaveBeenCalled();
+  });
+
+  it('fills in the blank with the word you fail most', async () => {
+    const user = userEvent.setup();
+    const { learningEvents } = renderPractice();
+
+    expect(await screen.findByTestId('fill-in-sentence')).toHaveTextContent('The _____ is very long.');
+    await user.click(within(screen.getByRole('group', { name: 'Options' })).getByRole('button', { name: 'river' }));
+
+    expect(await screen.findByText('Right!')).toBeInTheDocument();
+    expect((await learningEvents.list()).find((e) => e.type === EventType.EXERCISE_DONE)).toMatchObject({
+      idea: Idea.EXERCISES,
+      term: 'river',
+      correct: true,
+      meta: { kind: 'fill_in' },
+    });
+  });
+
+  it('corrects your own sentence and asks you to use the word first', async () => {
+    const user = userEvent.setup();
+    const { learningEvents } = renderPractice();
+    await user.click(await screen.findByRole('button', { name: /write a sentence/i }));
+
+    const box = screen.getByRole('textbox', { name: /your sentence/i });
+    await user.type(box, 'I swim in the lake.');
+    await user.click(screen.getByRole('button', { name: /^check/i }));
+    expect(screen.getByText(/use the word "river" in your sentence/i)).toBeInTheDocument();
+
+    await user.clear(box);
+    await user.type(box, 'I swim in river.');
+    await user.click(screen.getByRole('button', { name: /^check/i }));
+
+    const feedback = await screen.findByTestId('sentence-feedback');
+    expect(within(feedback).getByText('Almost')).toBeInTheDocument();
+    expect(within(feedback).getByText('I swim in the river.')).toBeInTheDocument();
+    expect(within(feedback).getByText('Use "the" before "river".')).toBeInTheDocument();
+    const event = (await learningEvents.list()).find((e) => e.type === EventType.EXERCISE_DONE);
+    expect(event).toMatchObject({ term: 'river', correct: true, meta: { kind: 'sentence', verdict: 'almost' } });
+  });
+
+  it('writes a mini story with your words to fill in', async () => {
+    const user = userEvent.setup();
+    const { learningEvents } = renderPractice();
+    await user.click(await screen.findByRole('button', { name: /mini story/i }));
+
+    expect(await screen.findByText('A walk')).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Blank 1' }), 'river');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Blank 2' }), 'apple');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Blank 3' }), 'apple');
+    await user.click(screen.getByRole('button', { name: /^check/i }));
+
+    expect(await screen.findByText('2 of 3 right.')).toBeInTheDocument();
+    expect((await learningEvents.list()).find((e) => e.type === EventType.EXERCISE_DONE)).toMatchObject({
+      term: null,
+      correct: false,
+      meta: { kind: 'story', right: 2, total: 3 },
+    });
+  });
+
+  it('lets Zib rate your explanation and ask the word again a week later', async () => {
+    const user = userEvent.setup();
+    const storage = createMemoryStorage();
+    const { learningEvents, companion } = renderPractice({ storage });
+    await user.click(await screen.findByRole('button', { name: /explain to zib/i }));
+
+    expect(await screen.findByText(/what does "/i)).toHaveTextContent('What does "river" mean?');
+    await user.type(screen.getByRole('textbox', { name: /your explanation/i }), 'Water that moves across the land.');
+    await user.click(screen.getByRole('button', { name: 'Explain' }));
+
+    const feedback = await screen.findByTestId('companion-feedback');
+    expect(within(feedback).getByText('Ooh, water that moves! Zib likes it.')).toBeInTheDocument();
+    expect(within(feedback).getByText('Good explanation')).toBeInTheDocument();
+    expect(within(feedback).getByText('Say where rivers go.')).toBeInTheDocument();
+    expect(within(feedback).getByText(/ask you about this word again in 7 days/i)).toBeInTheDocument();
+    expect((await companion.get()).river).toMatchObject({ score: 'good', dueAt: new Date('2026-11-26T10:00:00').toISOString() });
+    expect((await learningEvents.list()).find((e) => e.type === EventType.EXPLANATION_RATED)).toMatchObject({
+      idea: Idea.COMPANION,
+      term: 'river',
+      correct: true,
+      meta: { score: 'good', again: false },
+    });
+
+    await user.click(within(feedback).getByRole('button', { name: /next word/i }));
+    expect(await screen.findByText(/what does "/i)).not.toHaveTextContent('river');
+    cleanup();
+
+    renderPractice({ storage, clock: () => new Date('2026-11-27T10:00:00') });
+    await user.click(await screen.findByRole('button', { name: /explain to zib/i }));
+    expect(await screen.findByText(/you told me about/i)).toHaveTextContent('"river"');
+  });
+
+  it('hides practice when both ideas are off', async () => {
+    const user = userEvent.setup();
+    renderPractice({ route: '/lab' });
+    await user.click(await screen.findByRole('switch', { name: /ai exercises/i }));
+    expect(screen.getByRole('link', { name: /^practice/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: /companion/i }));
+    expect(screen.queryByRole('link', { name: /^practice/i })).not.toBeInTheDocument();
   });
 });
 

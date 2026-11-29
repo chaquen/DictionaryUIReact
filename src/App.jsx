@@ -5,6 +5,7 @@ import { useSavedWords } from './hooks/useSavedWords';
 import IdeaDisabled from './components/common/IdeaDisabled';
 import DailyPage from './components/daily/DailyPage';
 import HomePage from './components/home/HomePage';
+import PracticePage from './components/practice/PracticePage';
 import LabPage from './components/lab/LabPage';
 import LearnPage from './components/learn/LearnPage';
 import AppNav from './components/layout/AppNav';
@@ -19,6 +20,7 @@ export default function App() {
   const reviewEnabled = learning.isEnabled('review');
   const learnEnabled = learning.isEnabled('learn');
   const dailyEnabled = learning.isEnabled('daily');
+  const practiceEnabled = learning.isEnabled('exercises') || learning.isEnabled('companion');
   const dueCount = reviewEnabled ? learning.dueCardsNow(savedWords.words.map((w) => w.word)).length : 0;
 
   return (
@@ -29,6 +31,7 @@ export default function App() {
         reviewEnabled={reviewEnabled}
         learnEnabled={learnEnabled}
         dailyEnabled={dailyEnabled}
+        practiceEnabled={practiceEnabled}
       />
 
       <Container as="main" className="pb-5">
@@ -49,6 +52,10 @@ export default function App() {
           <Route
             path="/daily"
             element={dailyEnabled ? <DailyPage savedWords={savedWords} /> : <IdeaDisabled title="Daily word" />}
+          />
+          <Route
+            path="/practice"
+            element={practiceEnabled ? <PracticePage savedWords={savedWords} /> : <IdeaDisabled title="AI exercises" />}
           />
           <Route
             path="/words"

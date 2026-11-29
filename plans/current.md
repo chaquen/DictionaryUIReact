@@ -266,6 +266,11 @@ genera cada idea, para decidir cuáles construir en la siguiente iteración.
   letras; cada fallo revela una pista: 1) audio, 2) primera letra, 3) pictograma o frase de ejemplo con hueco; el
   resultado se comparte como **línea con emojis** sin la palabra ("Daily word · Nov 19 · 2/4 🟥🟩"); al terminar se
   revela la palabra con un botón **"Learn it"** para agregarla a la colección.
+- P16: (#7, #9) ¿Cómo es el tutor de IA local? → Decisiones del humano (2026-11-28): sin la IA de Chrome, `/practice`
+  y el compañero **se ocultan con un aviso** (se mantiene P2); los ejercicios usan primero **las palabras que más fallas**
+  en el repaso (si no hay, las más recientes); el compañero es **un alien curioso dentro de `/practice`**; vuelve a
+  preguntar una palabra **según qué tan bien la explicaste**: débil → al día siguiente, buena → en una semana, muy
+  buena → en un mes.
 
 ## Supuestos
 - S1: El periodo de evaluación es de 2 semanas de uso — revertible si se necesita más tiempo para ver efectos en el repaso.
@@ -622,12 +627,29 @@ actualiza XP, racha y logros → el Lab lee eventos y tarjetas con `summarizeByI
 | N3 | "Show in Spanish" responde "Translation is not available in this browser" en el Chrome real del humano | `/learn` | Resuelto: la prueba fallida fue en Safari (no tiene la API). En Chrome 157 `availability` da `downloadable` y la traducción funciona |
 
 ### Incremento 3 — Tutor de IA local (PR 3)
-- [ ] [T-019] Contrato `AiTutorRepository` + adaptador Chrome (Prompt API, `responseConstraint`) + adaptador no disponible + progreso de descarga — `src/repositories/aiTutor/`
+- [x] [T-019] Contrato `AiTutorRepository` + adaptador Chrome (Prompt API, `responseConstraint`) + adaptador no disponible + progreso de descarga — `src/repositories/aiTutor/`
   Done cuando: con un `LanguageModel` falso se generan y validan respuestas estructuradas; sin él, `availability()` es `unavailable`.
-- [ ] [T-020] [US-006] `/practice`: completar oraciones, oración propia con corrección y mini historia — `src/components/practice/`
+  Evidencia: `ChromeAiTutorRepository.test.js` (esquemas JSON en `responseConstraint`, respuestas fuera del esquema o
+  JSON roto → `invalid`, un segundo intento si la frase o la historia no usan las palabras, errores y respuestas lentas
+  sin excepciones, descarga con progreso). El contrato cambió respecto al plan: métodos por ejercicio
+  (`fillInSentence`, `checkSentence`, `writeStory`, `checkExplanation`) en lugar de `createExercise(words, kind)`, y
+  `narrate` queda para el incremento 4. Nuevo `CompanionRepository` (lo que Zib recuerda de cada palabra).
+- [x] [T-020] [US-006] `/practice`: completar oraciones, oración propia con corrección y mini historia — `src/components/practice/`
   Done cuando: el test con el tutor falso completa los tres tipos de ejercicio y registra eventos.
-- [ ] [T-021] [US-007] Personaje compañero que pide explicaciones y las retoma — `src/components/companion/`
+  Evidencia: tests de App "practice with the on-device AI": sin IA se explica y el resto sigue; con menos de 3 palabras
+  se pide guardar más; descarga del modelo desde un clic; completar la frase con la palabra que más fallas; frase propia
+  (si no usa la palabra se avisa sin llamar a la IA) con veredicto, corrección y explicación; mini historia con huecos
+  (`2 of 3 right`). Evento `exercise_done` (`meta.kind`: `fill_in`, `sentence`, `story`; 3 XP + 5 si acierta).
+- [x] [T-021] [US-007] Personaje compañero que pide explicaciones y las retoma — `src/components/companion/`
   Done cuando: el test valora una explicación, sugiere mejora y vuelve a preguntar la palabra más adelante.
+  Evidencia: test de App con Zib: valora "good", responde como el alien, da un consejo, programa la palabra en 7 días,
+  pasa a otra palabra y, con el reloj 8 días después, vuelve a preguntar "river" ("You told me about…"). Evento
+  `explanation_rated` (5 XP + 5 si no es "weak"). Ideas #7 y #9 con interruptor propio en el Lab; `/practice` se oculta
+  si las dos están apagadas. Verificado en el navegador integrado con un `LanguageModel` simulado (ahí la IA de Chrome
+  figura como `unavailable` y se ve el aviso): las cuatro pestañas, Zib y la historia con huecos; consola sin errores.
+  247 tests en verde. Probado por el humano con Gemini Nano real en su Chrome (2026-11-28): funciona (se usan valores
+  de texto, `correct`/`almost`/`incorrect` y `weak`/`good`/`great`, porque con la imagen Nano respondía siempre "no" a
+  un formato booleano).
 
 ### Incremento 4 — PoC del escape room (PR 4)
 - [ ] [T-022] Migrar a React 19 (ADR aprobado) y actualizar `tech-stack.md` — `package.json`
@@ -702,4 +724,8 @@ MVP mínimo: T-001 a T-012 (incremento 1): repaso espaciado, gamificación y med
 | "Images" (#12) es una idea más que se puede apagar en el Lab | Imagen siempre fija | Cumple FR-010 (cada idea se activa o desactiva por separado) |
 | Reto diario: el micrófono llena el campo y el usuario confirma con "Guess" | Que lo dicho cuente como intento al instante | Un error del reconocedor no debe gastar uno de los 4 intentos |
 | Reto diario: la palabra secreta se oculta en la definición y en el ejemplo ("_____", también sus formas: "stands"); la imagen de pista no lleva texto alternativo ni leyenda con la palabra | Mostrar los textos tal cual | Algunas definiciones y ejemplos contienen la palabra |
+| Tutor de IA: un método por ejercicio, cada uno con su esquema JSON (`responseConstraint`), validado antes de llegar a la UI y con un segundo intento si la respuesta no usa las palabras | `createExercise(words, kind)` genérico | Cada ejercicio necesita una forma de respuesta distinta y Nano a veces olvida la palabra pedida |
+| Valoraciones con valores de texto (`correct`/`almost`/`incorrect`, `weak`/`good`/`great`) | Booleanos o puntajes numéricos | Con la imagen (P13), Nano respondía siempre `false` o `0` a esos formatos |
+| Cada pregunta va en una copia (`clone()`) de la sesión base | Una sola conversación | Las respuestas no dependen de ejercicios anteriores |
+| Frase propia: si no usa la palabra, se avisa sin llamar a la IA; explicación a Zib: mínimo 3 palabras | Mandar todo a la IA | Respuesta inmediata y menos espera con un modelo lento |
 | FSRS-6 + Leitner (opción A) | FSRS-6/7 + SM-2 + Leitner con Node 24 (opción B) | Mantiene Node 22 y, con un solo usuario, más algoritmos darían muy pocos datos por cada uno |

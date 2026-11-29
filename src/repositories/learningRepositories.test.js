@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { assertImplements } from './contracts';
+import { COMPANION_STORAGE_KEY, createLocalStorageCompanionRepository } from './companion/LocalStorageCompanionRepository';
 import {
   DAILY_CHALLENGE_STORAGE_KEY,
   createLocalStorageDailyChallengeRepository,
@@ -81,6 +82,21 @@ describe('LocalStorageDailyChallengeRepository', () => {
       storage: createMemoryStorage({ [DAILY_CHALLENGE_STORAGE_KEY]: JSON.stringify({ day: 1, guesses: 'x' }) }),
     });
     expect(await repo.get()).toBeNull();
+  });
+});
+
+describe('LocalStorageCompanionRepository', () => {
+  it('fulfills the contract', () => {
+    expect(() => assertImplements('CompanionRepository', createLocalStorageCompanionRepository({ storage: createMemoryStorage() }))).not.toThrow();
+  });
+
+  it('remembers each word and drops corrupted entries', async () => {
+    const storage = createMemoryStorage({ [COMPANION_STORAGE_KEY]: JSON.stringify({ broken: { score: 1 } }) });
+    const repo = createLocalStorageCompanionRepository({ storage });
+    expect(await repo.get()).toEqual({});
+    const entry = { askedAt: '2026-11-28T10:00:00.000Z', score: 'good', dueAt: '2026-12-05T10:00:00.000Z' };
+    await repo.remember('stand', entry);
+    expect(await createLocalStorageCompanionRepository({ storage }).get()).toEqual({ stand: entry });
   });
 });
 
