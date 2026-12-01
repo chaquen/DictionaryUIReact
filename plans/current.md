@@ -684,7 +684,13 @@ actualiza XP, racha y logros → el Lab lee eventos y tarjetas con `summarizeByI
   Probado por el humano en su Chrome (2026-11-30): funciona.
 
 ### Polish
-- [ ] [T-025] Propuestas de ADR y de cambios en `specs/` (eventos locales, IA local, nuevas librerías, métricas de aprendizaje) — `specs/`
+- [x] [T-025] Propuestas de ADR y de cambios en `specs/` (eventos locales, IA local, nuevas librerías, métricas de aprendizaje) — `specs/`
+  Hecho (2026-11-30, aprobado por el humano): `constitution.md` (misión de aprendizaje, principios 3 y 4 generalizados,
+  6 ADRs nuevos — eventos locales, IA local, estrategia de repaso, interruptores del Lab, voz en el dispositivo, escena 3D
+  bajo demanda —, ADR de React 19 activo, 2 restricciones y "sin analítica externa"); `tech-stack.md` (`react-router-dom`,
+  `ts-fsrs`, ARASAAC, APIs del navegador, Prompt API como dependencia crítica); `structure.md` (árbol, módulos y flujos
+  actuales); `mission.md` (problema, usuario y propuesta de aprendizaje; métricas de aciertos a 7 días ≥ 80 %, días activos
+  ≥ 4 de 7 y ≥ 5 palabras nuevas por día activo, con fecha 2026-12-14).
   Done cuando: el humano aprueba o ajusta cada propuesta.
 - [ ] [T-026] Verificación de los criterios de aceptación y evaluación tras 2 semanas de uso — `plans/current.md`
   Done cuando: cada criterio tiene evidencia y existe una decisión documentada sobre qué ideas continúan.
