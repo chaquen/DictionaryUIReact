@@ -261,7 +261,7 @@ describe('App — Lab (FR-009, FR-010)', () => {
     await user.click(await screen.findByRole('switch', { name: /spaced repetition/i }));
     await user.click(screen.getByRole('switch', { name: /game mechanics/i }));
 
-    expect((await preferences.get()).flags).toEqual({ learn: true, review: false, gamification: false, pronunciation: true, daily: true, exercises: true, companion: true, images: true, translation: true });
+    expect((await preferences.get()).flags).toEqual({ learn: true, review: false, gamification: false, pronunciation: true, daily: true, exercises: true, companion: true, escape: true, images: true, translation: true });
     expect(screen.queryByRole('link', { name: /^review/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /home/i }));
@@ -924,3 +924,91 @@ async function waitForTerm(savedWords, term) {
   }
   throw new Error(`"${term}" was not saved`);
 }
+
+describe('App — escape room (#16)', () => {
+  async function say(user, text) {
+    await user.type(screen.getByRole('textbox', { name: 'What do you do?' }), text);
+    await user.click(screen.getByRole('button', { name: /^do it/i }));
+  }
+
+  it('is solved by writing in English without the AI, and offers to save the new words', async () => {
+    const user = userEvent.setup();
+    const { learningEvents, savedWords } = renderApp({ route: '/escape', saved: [buildWord({ word: 'key' })] });
+
+    await user.click(await screen.findByRole('button', { name: /^start/i }));
+    const things = screen.getByRole('group', { name: 'Things in the ship' });
+    expect(within(things).getAllByRole('button').map((b) => b.textContent)).toEqual(['flashlight · linterna', 'Zib']);
+    expect(screen.getByText(/está oscuro, el motor no funciona/i)).toBeInTheDocument();
+
+    await say(user, 'open the drawer');
+    expect(screen.getByText('It is too dark. You cannot see anything.')).toBeInTheDocument();
+
+    await say(user, 'turn on the flashlight');
+    expect(within(things).getByRole('button', { name: 'drawer' })).toBeInTheDocument();
+    expect(screen.getByText('Thank you, Earth friend! I do not like the dark.')).toBeInTheDocument();
+    expect(screen.getByText('¡Gracias, amigo de la Tierra! No me gusta la oscuridad.')).toBeInTheDocument();
+    expect(screen.getByText('Ship repaired: 1 of 6')).toBeInTheDocument();
+
+    await user.click(within(things).getByRole('button', { name: 'drawer' }));
+    expect(screen.getByText('Cajón: Hay un cajón debajo del panel de control. Está cerrado.')).toBeInTheDocument();
+    await say(user, 'pull it');
+    for (const command of ['unlock the box', 'put the battery in the engine', 'read the map', 'push the red button']) {
+      await say(user, command);
+    }
+
+    expect(await screen.findByText('You escaped in 7 moves with 0 hints!')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'What do you do?' })).not.toBeInTheDocument();
+    const types = (await learningEvents.list()).map((e) => e.type);
+    expect(types).toEqual([EventType.ESCAPE_STARTED, EventType.ESCAPE_COMPLETED]);
+    expect((await learningEvents.list())[1]).toMatchObject({ idea: Idea.ESCAPE, correct: true, meta: { moves: 7, hints: 0 } });
+
+    // "key" is already saved; the others can be learned.
+    expect(screen.queryByRole('button', { name: 'Learn key' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Learn drawer' }));
+    await waitForTerm(savedWords, 'drawer');
+    expect((await learningEvents.list()).at(-1)).toMatchObject({ type: EventType.WORD_SAVED, idea: Idea.ESCAPE, term: 'drawer' });
+  });
+
+  it('gives hints from Zib and suggests one when you are stuck', async () => {
+    const user = userEvent.setup();
+    renderApp({ route: '/escape' });
+    await user.click(await screen.findByRole('button', { name: /^start/i }));
+
+    await say(user, 'banana');
+    await say(user, 'dance');
+    expect(screen.getByText(/stuck\? zib can help/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /ask zib for a hint/i }));
+    expect(screen.getByText('It is very dark. Maybe you can turn on the flashlight?')).toBeInTheDocument();
+  });
+
+  it('with the on-device AI, understands other ways of saying it and Zib uses your words', async () => {
+    const user = userEvent.setup();
+    const ai = createFakeLanguageModel({
+      answer: answerByKind({
+        command: { choice: 'light' },
+        escapeLine: { line: 'Light! Now the ship is like a river of stars.' },
+      }),
+    });
+    renderApp({ route: '/escape', saved: [buildWord({ word: 'river' })], ai });
+    await user.click(await screen.findByRole('button', { name: /^start/i }));
+    expect(await screen.findByText(/helps zib understand you/i)).toBeInTheDocument();
+
+    await say(user, 'I need to see something');
+
+    expect(await screen.findByText(/understood by the ai/i)).toBeInTheDocument();
+    expect(screen.getByText('Thank you, Earth friend! I do not like the dark.')).toBeInTheDocument();
+    expect(await screen.findByText(/now the ship is like a/i)).toBeInTheDocument();
+    expect(screen.getByText('river', { selector: 'mark' })).toBeInTheDocument();
+    expect(ai.prompts[0].prompt).toContain('I need to see something');
+    expect(ai.prompts[1].prompt).toContain('"river"');
+  });
+
+  it('can be switched off in the Lab', async () => {
+    const user = userEvent.setup();
+    renderApp({ route: '/lab' });
+    expect(await screen.findByRole('link', { name: /escape room/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: /escape room/i }));
+    expect(screen.queryByRole('link', { name: /escape room/i })).not.toBeInTheDocument();
+  });
+});

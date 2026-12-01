@@ -30,14 +30,16 @@ export function createFakeLanguageModel({ availability = 'available', answer = (
 }
 
 /** Answers by the kind of request, recognized from the prompt. */
+const KINDS = [
+  ['command', /In a text adventure/],
+  ['escapeLine', /spaceship crashed on Earth/],
+  ['explanation', /Play Zib/],
+  ['story', /very short story/],
+  ['sentence', /A learner wrote a sentence/],
+];
+
 export const answerByKind = (answers) => (prompt) => {
-  const kind = /Play Zib/.test(prompt)
-    ? 'explanation'
-    : /very short story/.test(prompt)
-      ? 'story'
-      : /A learner wrote a sentence/.test(prompt)
-        ? 'sentence'
-        : 'fillIn';
+  const kind = KINDS.find(([, pattern]) => pattern.test(prompt))?.[0] ?? 'fillIn';
   const value = typeof answers[kind] === 'function' ? answers[kind](prompt) : answers[kind];
   return typeof value === 'string' ? value : JSON.stringify(value);
 };

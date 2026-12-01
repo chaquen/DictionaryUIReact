@@ -10,7 +10,8 @@
 
 | Librería | Versión | Propósito |
 |----------|---------|-----------|
-| react / react-dom | 18.3.1 | UI |
+| react / react-dom | 19.3.1 | UI (ADR 2026-11-19: React 19 para usar three.js con `@react-three/fiber`) |
+| three · @react-three/fiber · @react-three/drei | 0.187.0 · 9.8.2 · 10.7.9 | Escena 3D del escape room (#16) |
 | react-bootstrap | 2.10.10 | Componentes de UI |
 | bootstrap | 5.3.9 | Estilos |
 | react-bootstrap-icons | 1.11.6 | Iconos |
@@ -36,6 +37,6 @@
 
 ## Dependencias críticas (no cambiar sin ADR)
 
-- React 18 (react-bootstrap 2 depende de él)
+- React 19 (`@react-three/fiber` 9 exige `>=19 <19.4`; react-bootstrap 2 y react-router-dom 7 lo soportan)
 - Free Dictionary API — fuente de definiciones
 - Wikimedia Commons — fuente de audio humano

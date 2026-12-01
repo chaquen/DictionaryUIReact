@@ -94,3 +94,39 @@ describe('ChromeAiTutorRepository (#7, #9)', () => {
     expect(await slow.checkSentence({ ...word, sentence: 'x' })).toEqual({ status: 'error', code: 'timeout' });
   });
 });
+
+describe('ChromeAiTutorRepository — escape room (#16)', () => {
+  const choices = [
+    { id: 'drawer', description: 'open the drawer' },
+    { id: 'talk', description: 'talk to Zib or ask for help' },
+  ];
+
+  it('chooses one of the current actions, constrained to their ids', async () => {
+    const api = createFakeLanguageModel({ answer: answerByKind({ command: { choice: 'drawer' } }) });
+    const tutor = createChromeAiTutorRepository({ api });
+
+    expect(await tutor.interpretCommand({ command: 'I want to see what is inside', object: 'drawer', choices })).toEqual({
+      status: 'ok',
+      choice: 'drawer',
+    });
+    expect(api.prompts[0].prompt).toContain('looking at the drawer');
+    expect(api.prompts[0].options.responseConstraint.properties.choice.enum).toEqual(['drawer', 'talk', 'none']);
+  });
+
+  it('rejects a choice that is not available', async () => {
+    const api = createFakeLanguageModel({ answer: answerByKind({ command: { choice: 'fly' } }) });
+    expect(await createChromeAiTutorRepository({ api }).interpretCommand({ command: 'fly', choices })).toEqual({
+      status: 'error',
+      code: 'invalid',
+    });
+  });
+
+  it("writes Zib's line, offering the learner's words", async () => {
+    const api = createFakeLanguageModel({ answer: answerByKind({ escapeLine: { line: ' What a bright river of light! ' } }) });
+    const result = await createChromeAiTutorRepository({ api }).escapeLine({ situation: 'The light is on.', words: ['river'] });
+
+    expect(result).toEqual({ status: 'ok', line: 'What a bright river of light!' });
+    expect(api.prompts[0].prompt).toContain('"river"');
+    expect(await createUnavailableAiTutorRepository().escapeLine({ situation: 'x' })).toEqual({ status: 'error', code: 'unavailable' });
+  });
+});

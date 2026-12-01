@@ -46,6 +46,12 @@ export const IDEAS = Object.freeze([
     description: 'Zib, a curious alien, asks you to explain your words (on-device AI).',
   },
   {
+    id: 'escape',
+    number: 16,
+    title: 'Escape room',
+    description: "Help Zib fix the ship and fly home by writing what to do in English.",
+  },
+  {
     id: 'images',
     number: 12,
     title: 'Images',

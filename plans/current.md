@@ -271,6 +271,11 @@ genera cada idea, para decidir cuáles construir en la siguiente iteración.
   en el repaso (si no hay, las más recientes); el compañero es **un alien curioso dentro de `/practice`**; vuelve a
   preguntar una palabra **según qué tan bien la explicaste**: débil → al día siguiente, buena → en una semana, muy
   buena → en un mes.
+- P17: (#16) ¿Cómo es la sala de escape? → Decisiones del humano (2026-11-29): la sala es **la nave de Zib** (ayudar al
+  alien a reparar su nave y volver a casa); se avanza **haciendo clic en las cosas y escribiendo en inglés** qué hacer:
+  reglas fijas deciden si se avanza (funciona sin IA) y, con Gemini Nano, la IA entiende más formas de decirlo y Zib
+  comenta; las palabras son **las de la sala y además las tuyas** (Zib usa palabras de tu colección cuando hay IA).
+  También aprobó actualizar `specs/tech-stack.md` (React 19.3.1, three, fiber y drei).
 
 ## Supuestos
 - S1: El periodo de evaluación es de 2 semanas de uso — revertible si se necesita más tiempo para ver efectos en el repaso.
@@ -652,12 +657,31 @@ actualiza XP, racha y logros → el Lab lee eventos y tarjetas con `summarizeByI
   un formato booleano).
 
 ### Incremento 4 — PoC del escape room (PR 4)
-- [ ] [T-022] Migrar a React 19 (ADR aprobado) y actualizar `tech-stack.md` — `package.json`
+- [x] [T-022] Migrar a React 19 (ADR aprobado) y actualizar `tech-stack.md` — `package.json`
   Done cuando: todos los tests y el build pasan con React 19.
-- [ ] [T-023] Instalar `three`, `@react-three/fiber` y `@react-three/drei`; dominio del escenario guionizado con tests — `src/features/escapeRoom/`
+  Evidencia: React 19.3.1 (`~19.3.1`, porque `@react-three/fiber` 9 exige `<19.4`) sin cambios de código: 247 tests sin
+  avisos y build en verde. `specs/tech-stack.md` actualizado con aprobación (P17).
+- [x] [T-023] Instalar `three`, `@react-three/fiber` y `@react-three/drei`; dominio del escenario guionizado con tests — `src/domain/escapeRoom.js`, `src/data/escapeRoom/zibShip.json`
   Done cuando: los tests resuelven la sala de principio a fin con la lógica determinista.
-- [ ] [T-024] [US-003] Escena 3D con objetos clicables, narración y pistas de la IA, y guardado de palabras nuevas — `src/features/escapeRoom/`
+  Evidencia: `escapeRoom.test.js` (11 tests): resuelve la sala solo con reglas, entiende verbos conjugados y frasales
+  ("I switched the light on") y el objeto clicado, oscuridad hasta encender la linterna, avisos cuando un paso llega
+  antes de tiempo, descripciones que cambian, pistas, y la elección de la IA siempre pasa por las reglas. Se siguió la
+  estructura de `specs/structure.md` (`domain/`, `data/`, `components/escape/`) en lugar de `src/features/`, que no existe.
+- [x] [T-024] [US-003] Escena 3D con objetos clicables, narración y pistas de la IA, y guardado de palabras nuevas — `src/components/escape/`
   Done cuando: la sala se puede completar en Chrome con IA local y las palabras nuevas se pueden guardar.
+  Evidencia: `/escape` (idea #16 con interruptor en el Lab). Escena 3D solo con formas simples (sin descargas externas,
+  verificado), cargada aparte (`EscapePage` 18 kB y `ShipScene` 948 kB solo al abrir la sala; la carga inicial no
+  crece por la sala: los +83 kB son de React 19). Lista de cosas como botones: funciona sin WebGL y es la vía accesible.
+  `AiTutorRepository` suma `interpretCommand` (enum con las acciones posibles + `none`) y `escapeLine` (Zib comenta con
+  hasta 3 de tus palabras, resaltadas). Eventos `escape_started` y `escape_completed` (solo este da XP: 10 + 10 sin
+  pistas). Al salir, "Learn it" por cada palabra de la sala que no tienes. Tests de App: sala completa sin IA con
+  eventos y guardado, pistas, IA que entiende otra forma de decirlo y Zib con tus palabras, interruptor del Lab.
+  Con IA, la línea fija de Zib y la pista se ven al instante y la línea de la IA llega después, sin esperar ni reemplazar
+  la pista; interpretar una orden tiene un límite de 15 s y la pista se desactiva mientras tanto.
+  265 tests en verde. Jugada completa en el navegador integrado sin IA y con una IA simulada lenta (4 s), también en
+  ancho de móvil. React 19 revisado en todas las pantallas, el modal de detalle y el menú móvil: consola sin errores.
+  Ajuste tras la prueba del humano (2026-11-30): los textos de la sala (intro, descripciones, resultados, pistas y frases fijas de Zib) traían solo inglés y no quedaba claro qué hacer. Ahora cada texto lleva su ayuda en español desde el catálogo (`room.<sala>.<ruta>` en `help.es.js`; `roomHelpKeys` y un test exigen todas las claves), los nombres de las cosas se muestran bilingües ("flashlight · linterna"), la pantalla inicial explica la misión y cómo se juega en 4 pasos, hay barra "Ship repaired: n of 6" y una pista bajo el campo ("verbo + cosa"). Si se escribe solo una cosa ("flashlight"), la sala pide el verbo en vez de pasarlo a la IA. Las frases que genera la IA no tienen traducción fija. 267 tests y build OK; revisado en el navegador integrado sin errores de consola.
+  Probado por el humano en su Chrome (2026-11-30): funciona.
 
 ### Polish
 - [ ] [T-025] Propuestas de ADR y de cambios en `specs/` (eventos locales, IA local, nuevas librerías, métricas de aprendizaje) — `specs/`
@@ -727,5 +751,7 @@ MVP mínimo: T-001 a T-012 (incremento 1): repaso espaciado, gamificación y med
 | Tutor de IA: un método por ejercicio, cada uno con su esquema JSON (`responseConstraint`), validado antes de llegar a la UI y con un segundo intento si la respuesta no usa las palabras | `createExercise(words, kind)` genérico | Cada ejercicio necesita una forma de respuesta distinta y Nano a veces olvida la palabra pedida |
 | Valoraciones con valores de texto (`correct`/`almost`/`incorrect`, `weak`/`good`/`great`) | Booleanos o puntajes numéricos | Con la imagen (P13), Nano respondía siempre `false` o `0` a esos formatos |
 | Cada pregunta va en una copia (`clone()`) de la sesión base | Una sola conversación | Las respuestas no dependen de ejercicios anteriores |
+| Sala de escape: reglas fijas deciden; la IA solo traduce lo escrito a una de las acciones posibles y Zib comenta | Que la IA decida si se avanza | Resultado predecible, testeable y jugable sin IA; Nano es lento y a veces se equivoca |
+| Sala de escape cargada aparte (`React.lazy`) y lista de cosas como botones además de la escena 3D | Solo la escena 3D | three.js pesa 948 kB; sin WebGL o con lector de pantalla también se puede jugar |
 | Frase propia: si no usa la palabra, se avisa sin llamar a la IA; explicación a Zib: mínimo 3 palabras | Mandar todo a la IA | Respuesta inmediata y menos espera con un modelo lento |
 | FSRS-6 + Leitner (opción A) | FSRS-6/7 + SM-2 + Leitner con Node 24 (opción B) | Mantiene Node 22 y, con un solo usuario, más algoritmos darían muy pocos datos por cada uno |

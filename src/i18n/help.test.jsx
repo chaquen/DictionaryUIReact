@@ -4,6 +4,8 @@ import { ACHIEVEMENTS } from '../domain/gamification';
 import { IDEAS } from '../domain/ideas';
 import { SOUND_TIPS } from '../domain/phonetics';
 import { COMPANION_SCORES } from '../domain/practice';
+import { roomHelpKeys } from '../domain/escapeRoom';
+import zibShip from '../data/escapeRoom/zibShip.json';
 import { SENTENCE_VERDICTS } from '../repositories/aiTutor/ChromeAiTutorRepository';
 import { GRADES, STRATEGIES } from '../domain/scheduling';
 import { Bi, BiLabel, HelpLanguageProvider } from './Help';
@@ -54,6 +56,11 @@ describe('Spanish help catalog (FR-017)', () => {
       ...['timeout', 'unavailable', 'generic'].map((c) => `practice.error.${c}`),
       ...SENTENCE_VERDICTS.map((v) => `practice.verdict.${v}`),
       ...COMPANION_SCORES.map((s) => `companion.score.${s}`),
+      // Escape room: texts of the room and of the rules (#16)
+      ...roomHelpKeys(zibShip),
+      'escape.unknown',
+      'escape.noVerb',
+      'escape.already',
     ];
     expect(dynamic.filter((k) => !(k in es))).toEqual([]);
   });

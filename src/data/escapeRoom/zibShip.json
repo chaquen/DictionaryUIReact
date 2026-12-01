@@ -1,0 +1,138 @@
+{
+  "id": "zib-ship",
+  "title": "Zib's ship",
+  "intro": "Zib's spaceship crashed on Earth. It is dark inside, the engine is dead and the door is locked. Help Zib fly home!",
+  "end": "The door closes, the engine roars and the ship flies up into the sky. Zib is going home. You did it!",
+  "words": [
+    { "term": "flashlight", "definition": "a small electric light that you can carry in your hand" },
+    { "term": "drawer", "definition": "a box in a piece of furniture that you pull out to put things in" },
+    { "term": "key", "definition": "a small piece of metal that you use to open a lock" },
+    { "term": "unlock", "definition": "to open something with a key" },
+    { "term": "battery", "definition": "a thing that gives electricity to a machine or a toy" },
+    { "term": "engine", "definition": "the part of a vehicle that makes it move" },
+    { "term": "map", "definition": "a drawing that shows where places are" },
+    { "term": "push", "definition": "to press something with your hand to move it" }
+  ],
+  "objects": [
+    {
+      "id": "flashlight",
+      "name": "flashlight",
+      "names": ["flashlight", "torch", "light", "lamp"],
+      "description": "A small flashlight is on the floor next to you.",
+      "after": { "light": "The flashlight is on. It lights up the whole ship." }
+    },
+    {
+      "id": "drawer",
+      "name": "drawer",
+      "names": ["drawer", "desk", "cabinet"],
+      "description": "There is a drawer under the control desk. It is closed.",
+      "after": { "drawer": "The drawer is open and empty." }
+    },
+    {
+      "id": "box",
+      "name": "box",
+      "names": ["box", "chest", "lock"],
+      "description": "A metal box with a lock. Something is inside.",
+      "after": { "unlock": "The box is open and empty." }
+    },
+    {
+      "id": "engine",
+      "name": "engine",
+      "names": ["engine", "motor", "machine", "slot"],
+      "description": "The engine is quiet. It has an empty slot for a battery.",
+      "after": { "battery": "The engine is working. It makes a happy sound." }
+    },
+    {
+      "id": "map",
+      "name": "map",
+      "names": ["map", "screen", "monitor"],
+      "description": "A big screen on the wall. It is black.",
+      "after": { "battery": "The screen shows a map of the stars." }
+    },
+    {
+      "id": "button",
+      "name": "red button",
+      "names": ["button", "red button"],
+      "description": "A big red button on the control desk."
+    },
+    {
+      "id": "zib",
+      "name": "Zib",
+      "names": ["zib", "alien", "friend"],
+      "description": "Zib, a small green alien, looks at you with three big eyes."
+    }
+  ],
+  "steps": [
+    {
+      "id": "light",
+      "object": "flashlight",
+      "verbs": ["turn on", "switch on", "light", "use", "pick up", "take"],
+      "requires": [],
+      "action": "turn on the flashlight",
+      "done": "You turn on the flashlight. Now you can see the ship: a drawer, a metal box, the engine, a big screen and a red button.",
+      "zib": "Thank you, Earth friend! I do not like the dark.",
+      "hint": "It is very dark. Maybe you can turn on the flashlight?"
+    },
+    {
+      "id": "drawer",
+      "object": "drawer",
+      "verbs": ["open", "pull", "look in", "check"],
+      "requires": ["light"],
+      "action": "open the drawer",
+      "done": "You open the drawer. There is a small key inside. You take the key.",
+      "zib": "A key! Keys open things on your planet, right?",
+      "hint": "Things are often hidden in a drawer. Try to open it."
+    },
+    {
+      "id": "unlock",
+      "object": "box",
+      "verbs": ["unlock", "open", "use the key", "use key"],
+      "requires": ["drawer"],
+      "locked": "The box is locked. You need a key.",
+      "action": "unlock the box with the key",
+      "done": "You unlock the box with the key. There is a battery inside! You take the battery.",
+      "zib": "A battery! My ship eats batteries. Well, not really eats…",
+      "hint": "You have a key. What can you unlock with it?"
+    },
+    {
+      "id": "battery",
+      "object": "engine",
+      "verbs": ["put", "insert", "use the battery", "use battery", "charge", "fix", "repair"],
+      "requires": ["unlock"],
+      "locked": "The engine needs a battery, but you do not have one.",
+      "action": "put the battery in the engine",
+      "done": "You put the battery in the engine. The engine makes a happy sound and the big screen turns on. It shows a map.",
+      "zib": "Listen! The engine is singing. Now we need to know where to go.",
+      "hint": "The engine has an empty slot. Put the battery in it."
+    },
+    {
+      "id": "map",
+      "object": "map",
+      "verbs": ["read", "look at", "look", "check", "study", "use", "touch"],
+      "requires": ["battery"],
+      "locked": "The screen is black. The ship has no power.",
+      "action": "read the map",
+      "done": "You read the map. It shows the way to Zib's planet: third star on the left. The ship is ready.",
+      "zib": "That is my home! Third star on the left. Now… the button!",
+      "hint": "The screen shows a map now. Read the map to find the way home."
+    },
+    {
+      "id": "push",
+      "object": "button",
+      "verbs": ["push", "press", "hit", "touch"],
+      "requires": ["map"],
+      "locked": "Nothing happens. The ship does not know where to go yet.",
+      "action": "push the red button",
+      "done": "You push the red button.",
+      "zib": "Goodbye, Earth friend! I will never forget you.",
+      "hint": "Everything is ready. Push the red button!"
+    }
+  ],
+  "talk": {
+    "verbs": ["talk", "speak", "ask", "hello", "help"]
+  },
+  "look": {
+    "verbs": ["look", "look at", "examine", "check", "see", "watch", "inspect"]
+  },
+  "dark": "It is too dark. You cannot see anything."
+}
