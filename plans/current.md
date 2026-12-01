@@ -695,9 +695,11 @@ actualiza XP, racha y logros → el Lab lee eventos y tarjetas con `summarizeByI
 - [ ] [T-026] Verificación de los criterios de aceptación y evaluación tras 2 semanas de uso — `plans/current.md`
   Done cuando: cada criterio tiene evidencia y existe una decisión documentada sobre qué ideas continúan.
 
-- [ ] [T-032] Agregar el archivo `LICENSE` del repositorio (pedido del humano: va al final de todo) — `LICENSE`
+- [x] [T-032] Agregar el archivo `LICENSE` del repositorio (pedido del humano: va al final de todo) — `LICENSE`
   Done cuando: el humano elige la licencia del código y existe `LICENSE` en la raíz; los datos NGSL mantienen su licencia
   CC BY-SA 4.0 propia en `src/data/ngsl/`.
+  Hecho (2026-11-30): el humano eligió GPL-3.0; `LICENSE` con el texto oficial, `"license": "GPL-3.0-only"` en
+  `package.json` y sección "Licencia" en el README con las licencias de NGSL y ARASAAC.
 
 Total tareas: 34 (5 añadidas por la ampliación #19 / FR-016, 2 por la ampliación 2 y 1 por pedido del humano)
 Paralelizables: 8 (T-002, T-003, T-005, T-008, T-010, T-015, T-017 y T-023 respecto a la UI)

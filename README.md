@@ -115,3 +115,13 @@ Reglas:
 El decorador `withPronunciation` sigue funcionando con la nueva API, así que el audio humano se conserva.
 Ningún componente necesita cambios. Lo mismo aplica para mover la colección de `localStorage` a un backend
 (`SavedWordsRepository` ya es asíncrono).
+
+## Licencia
+
+El código se distribuye bajo la [GNU General Public License v3.0](LICENSE) (`GPL-3.0-only`): puedes usarlo, modificarlo
+y distribuirlo, pero cualquier versión modificada que distribuyas debe publicarse con la misma licencia y su código fuente.
+
+Los datos de terceros conservan su propia licencia:
+
+- Lista NGSL 1.2 (`src/data/ngsl/`): CC BY-SA 4.0, ver [ATTRIBUTION.md](src/data/ngsl/ATTRIBUTION.md).
+- Pictogramas de ARASAAC (se cargan desde su API, no están en el repositorio): CC BY-NC-SA, solo uso no comercial.
