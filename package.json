@@ -1,6 +1,7 @@
 {
   "name": "dictionary-ui-react",
   "version": "1.0.0",
+  "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.1.2",
