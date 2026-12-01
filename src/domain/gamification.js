@@ -15,6 +15,8 @@ export const XP_RULES = Object.freeze({
   [EventType.DAILY_COMPLETED]: { base: 5, correctBonus: 10 },
   [EventType.EXERCISE_DONE]: { base: 3, correctBonus: 5 },
   [EventType.EXPLANATION_RATED]: { base: 5, correctBonus: 5 },
+  // Only finishing the room earns XP: opening it must not keep a streak alive.
+  [EventType.ESCAPE_COMPLETED]: { base: 10, correctBonus: 10 },
 });
 
 /** Events that keep a streak alive (searching alone does not count). */

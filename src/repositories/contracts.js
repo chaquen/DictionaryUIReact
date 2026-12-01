@@ -140,6 +140,10 @@
  * @property {(input: { terms: string[] }) => Promise<{ status: 'ok', title: string, story: string, terms: string[] } | { status: 'error', code: string }>} writeStory
  *   `terms`: the words the story really uses (at least 2).
  * @property {(input: { term: string, definition: string, explanation: string }) => Promise<{ status: 'ok', score: 'weak'|'good'|'great', reply: string, tip: string } | { status: 'error', code: string }>} checkExplanation
+ * @property {(input: { command: string, object?: string|null, choices: Array<{ id: string, description: string }> }) => Promise<{ status: 'ok', choice: string } | { status: 'error', code: string }>} interpretCommand
+ *   Escape room (#16): which of the choices the command asks for (`'none'` if no one). The rules decide what happens.
+ * @property {(input: { situation: string, words?: string[] }) => Promise<{ status: 'ok', line: string } | { status: 'error', code: string }>} escapeLine
+ *   Escape room (#16): what Zib says about the situation, using one of the learner's words if it fits.
  */
 
 /**
@@ -159,7 +163,7 @@ const CONTRACTS = {
   VocabularyListRepository: ['list'],
   LearningPathRepository: ['get', 'save'],
   DailyChallengeRepository: ['get', 'save'],
-  AiTutorRepository: ['availability', 'prepare', 'fillInSentence', 'checkSentence', 'writeStory', 'checkExplanation'],
+  AiTutorRepository: ['availability', 'prepare', 'fillInSentence', 'checkSentence', 'writeStory', 'checkExplanation', 'interpretCommand', 'escapeLine'],
   CompanionRepository: ['get', 'remember'],
   TranslationRepository: ['availability', 'translate'],
   ImageRepository: ['findImages'],

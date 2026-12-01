@@ -1,4 +1,6 @@
+import { Suspense, lazy } from 'react';
 import Container from 'react-bootstrap/Container';
+import Spinner from 'react-bootstrap/Spinner';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { useLearning } from './context/LearningContext';
 import { useSavedWords } from './hooks/useSavedWords';
@@ -13,6 +15,9 @@ import ReviewPage from './components/review/ReviewPage';
 import SavedWordsGrid from './components/SavedWordsGrid';
 import WordSearch from './components/WordSearch';
 
+/** The escape room (and three.js) loads only when it is opened. */
+const EscapePage = lazy(() => import('./components/escape/EscapePage'));
+
 export default function App() {
   const savedWords = useSavedWords();
   const learning = useLearning();
@@ -20,6 +25,7 @@ export default function App() {
   const reviewEnabled = learning.isEnabled('review');
   const learnEnabled = learning.isEnabled('learn');
   const dailyEnabled = learning.isEnabled('daily');
+  const escapeEnabled = learning.isEnabled('escape');
   const practiceEnabled = learning.isEnabled('exercises') || learning.isEnabled('companion');
   const dueCount = reviewEnabled ? learning.dueCardsNow(savedWords.words.map((w) => w.word)).length : 0;
 
@@ -32,6 +38,7 @@ export default function App() {
         learnEnabled={learnEnabled}
         dailyEnabled={dailyEnabled}
         practiceEnabled={practiceEnabled}
+        escapeEnabled={escapeEnabled}
       />
 
       <Container as="main" className="pb-5">
@@ -56,6 +63,14 @@ export default function App() {
           <Route
             path="/practice"
             element={practiceEnabled ? <PracticePage savedWords={savedWords} /> : <IdeaDisabled title="AI exercises" />}
+          />
+          <Route
+            path="/escape"
+            element={escapeEnabled ? (
+                <Suspense fallback={<Spinner animation="border" role="status" aria-label="Loading" />}>
+                  <EscapePage savedWords={savedWords} />
+                </Suspense>
+              ) : <IdeaDisabled title="Escape room" />}
           />
           <Route
             path="/words"

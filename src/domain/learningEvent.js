@@ -22,6 +22,7 @@ export const Idea = Object.freeze({
   DAILY: 'daily',
   EXERCISES: 'exercises',
   COMPANION: 'companion',
+  ESCAPE: 'escape',
 });
 
 export const EventType = Object.freeze({
@@ -37,6 +38,8 @@ export const EventType = Object.freeze({
   DAILY_SHARED: 'daily_shared',
   EXERCISE_DONE: 'exercise_done',
   EXPLANATION_RATED: 'explanation_rated',
+  ESCAPE_STARTED: 'escape_started',
+  ESCAPE_COMPLETED: 'escape_completed',
 });
 
 let sequence = 0;

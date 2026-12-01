@@ -108,3 +108,19 @@ body {
   padding-left: 0.75rem;
   border-left: 3px solid var(--bs-primary-border-subtle);
 }
+
+/* Escape room (#16) */
+.escape-scene {
+  height: 360px;
+}
+
+.escape-log {
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+@media (max-width: 575.98px) {
+  .escape-scene {
+    height: 280px;
+  }
+}

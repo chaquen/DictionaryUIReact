@@ -15,7 +15,7 @@ function Count({ value, label }) {
 }
 
 /** Main navigation. Ideas switched off in the Lab are not shown (FR-010). */
-export default function AppNav({ dueCount, wordCount, reviewEnabled, learnEnabled, dailyEnabled, practiceEnabled }) {
+export default function AppNav({ dueCount, wordCount, reviewEnabled, learnEnabled, dailyEnabled, practiceEnabled, escapeEnabled }) {
   return (
     <Navbar bg="primary" data-bs-theme="dark" expand="md" collapseOnSelect className="mb-4">
       <Container>
@@ -47,6 +47,11 @@ export default function AppNav({ dueCount, wordCount, reviewEnabled, learnEnable
             {dailyEnabled && (
               <Nav.Link as={NavLink} to="/daily" eventKey="daily">
                 <BiLabel id="nav.daily">Daily word</BiLabel>
+              </Nav.Link>
+            )}
+            {escapeEnabled && (
+              <Nav.Link as={NavLink} to="/escape" eventKey="escape">
+                <BiLabel id="nav.escape">Escape room</BiLabel>
               </Nav.Link>
             )}
             <Nav.Link as={NavLink} to="/words" eventKey="words">

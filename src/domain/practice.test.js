@@ -23,6 +23,7 @@ describe('practice (#7)', () => {
   });
 
   it('turns every use of the words into a blank', () => {
+    expect(blanksIn('No words here.', [])).toEqual([{ text: 'No words here.' }]);
     expect(blanksIn('Stand here. The garden stands still.', ['stand', 'garden'])).toEqual([
       { blank: 'stand', shown: 'Stand' },
       { text: ' here. The ' },

@@ -26,7 +26,11 @@ export const SCHEMAS = Object.freeze({
   sentence: object({ verdict: { type: 'string', enum: [...SENTENCE_VERDICTS] }, corrected: text, explanation: text }),
   story: object({ title: text, story: text }),
   explanation: object({ score: { type: 'string', enum: [...COMPANION_SCORES] }, reply: text, tip: text }),
+  escapeLine: object({ line: text }),
 });
+
+/** The escape room's command schema depends on the choices available at that moment. */
+export const commandSchema = (choices) => object({ choice: { type: 'string', enum: [...choices.map((c) => c.id), 'none'] } });
 
 export const PROMPTS = Object.freeze({
   fillIn: ({ term, definition }) =>
@@ -50,9 +54,22 @@ export const PROMPTS = Object.freeze({
     'correct but vague or incomplete; "weak" if it is wrong, unclear, only repeats the word or is not in English. ' +
     'reply: what Zib answers, in one or two short, friendly sentences, as the alien. ' +
     'tip: one short sentence telling the learner how to make the explanation better.',
+  command: ({ command, object: target, choices }) =>
+    `In a text adventure, a learner of English is in a crashed spaceship${target ? ` and is looking at the ${target}` : ''}.\n` +
+    `The learner wrote: "${command}"\n` +
+    `Which of these actions does the learner want to do?\n${choices.map((c) => `- ${c.id}: ${c.description}`).join('\n')}\n` +
+    'choice: the id of the action, or "none" if the text does not ask for any of them.',
+  escapeLine: ({ situation, words }) =>
+    'Play Zib, a small, friendly alien whose spaceship crashed on Earth. A learner is helping you to fly home.\n' +
+    `Situation: ${situation}\n` +
+    'line: what Zib says now, in one or two short, simple sentences, as the alien. Do not add new objects or steps.' +
+    (words.length ? ` If it sounds natural, use one of these words the learner is studying: ${words.map((w) => `"${w}"`).join(', ')}.` : ''),
 });
 
 const TIMEOUT = Symbol('timeout');
+
+/** The player waits for the escape room's command, so it gets a much shorter limit. */
+export const COMMAND_TIMEOUT_MS = 15000;
 const withTimeout = (promise, ms) =>
   Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(TIMEOUT), ms))]);
 
@@ -100,12 +117,12 @@ export function createChromeAiTutorRepository({ api = globalThis.LanguageModel, 
   }
 
   /** One question in a fresh copy of the session, so answers do not depend on earlier ones. */
-  async function ask(prompt, schema, isValid) {
+  async function ask(prompt, schema, isValid, ms = timeoutMs) {
     if ((await availability()) !== 'available') return { status: 'error', code: 'unavailable' };
     let fork = null;
     try {
       fork = await (await session()).clone();
-      const raw = await withTimeout(fork.prompt(prompt, { responseConstraint: schema }), timeoutMs);
+      const raw = await withTimeout(fork.prompt(prompt, { responseConstraint: schema }), ms);
       if (raw === TIMEOUT) return { status: 'error', code: 'timeout' };
       const value = JSON.parse(raw);
       return isValid(value) ? { status: 'ok', value } : { status: 'error', code: 'invalid' };
@@ -172,6 +189,22 @@ export function createChromeAiTutorRepository({ api = globalThis.LanguageModel, 
       );
       return result.status === 'ok' ? { status: 'ok', ...result.value } : result;
     },
+
+    async interpretCommand({ command, object: target = null, choices }) {
+      const ids = choices.map((c) => c.id);
+      const result = await ask(
+        PROMPTS.command({ command, object: target, choices }),
+        commandSchema(choices),
+        (v) => v?.choice === 'none' || ids.includes(v?.choice),
+        Math.min(COMMAND_TIMEOUT_MS, timeoutMs),
+      );
+      return result.status === 'ok' ? { status: 'ok', choice: result.value.choice } : result;
+    },
+
+    async escapeLine({ situation, words = [] }) {
+      const result = await ask(PROMPTS.escapeLine({ situation, words }), SCHEMAS.escapeLine, (v) => isText(v?.line));
+      return result.status === 'ok' ? { status: 'ok', line: result.value.line.trim() } : result;
+    },
   };
 }
 
@@ -185,5 +218,7 @@ export function createUnavailableAiTutorRepository() {
     checkSentence: unavailable,
     writeStory: unavailable,
     checkExplanation: unavailable,
+    interpretCommand: unavailable,
+    escapeLine: unavailable,
   };
 }

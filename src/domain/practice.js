@@ -55,6 +55,7 @@ export function pickPracticeWords(savedTerms, cards, count = savedTerms.length) 
  *   `shown` the form used in the text.
  */
 export function blanksIn(text, terms) {
+  if (terms.length === 0) return [{ text }];
   const sorted = [...terms].sort((a, b) => b.length - a.length);
   const pattern = new RegExp(sorted.map(formsOf).join('|'), 'gi');
   const parts = [];
